@@ -102,7 +102,7 @@ $("cancel-promotion").onclick=()=>$("promotion-modal").classList.add("hidden");
 $("promotion-modal").onclick=e=>{if(e.target===$("promotion-modal"))$("promotion-modal").classList.add("hidden");};
 
 function playMove(from,to,promotion){
-  if(!humanTurn())return;tickClock();if(timeResult)return;
+  if(!humanTurn())return;if(clockBase&&!clockStarted)startClock();else tickClock();if(timeResult)return;
   let m;try{m=chess.move({from,to,promotion:promotion||"q"});}catch{m=null;}if(!m)return;
   if(mode==="lesson"&&lesson){const expected=lesson.moves[chess.history().length-1];if(m.san!==expected){chess.undo();toast("Try "+expected+" next.");selected=null;render();return;}}
   if(mode==="online"&&online.conn&&online.conn.open)online.conn.send({type:"move",move:{from:m.from,to:m.to,promotion:m.promotion}});
