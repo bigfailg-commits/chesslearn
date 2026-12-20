@@ -66,7 +66,7 @@ function pieceSvg(piece, square, animate) {
   const shade = white ? "#c4c9bd" : "#3e505b";
   const edge = white ? "#66746d" : "#0a1117";
   const hi = white ? "#ffffff" : "#8096a1";
-  const gid = "g" + square + piece.color + piece.type;
+  const gid = "chess-piece-gradient-" + (++pieceGradientCounter);
   let shape = "";
   switch (piece.type) {
     case "p":
@@ -101,7 +101,7 @@ function drawBoard(element, game, boardOrientation, chosen, targets, interactive
   const files = boardOrientation === "w" ? ["a","b","c","d","e","f","g","h"] : ["h","g","f","e","d","c","b","a"];
   const previous = lastMove(game);
   const isCheck = game.isCheck();
-  const checkedKing = isCheck ? (game.turn() === "w" ? "K" : "k") : "";
+  const checkedKingSquare = isCheck ? game.board().flatMap((row,ri)=>row.map((p,fi)=>p&&p.type==="k"&&p.color===game.turn() ? "abcdefgh"[fi]+(8-ri) : null)).find(Boolean) : null;
   ranks.forEach((rank,row) => files.forEach((file,col) => {
     const square = file + rank, piece = game.get(square);
     const cell = document.createElement("button");
@@ -113,7 +113,7 @@ function drawBoard(element, game, boardOrientation, chosen, targets, interactive
     if (targets.includes(square)) cell.classList.add(piece ? "capture-target" : "legal-target");
     if (premove && premove.from === square) cell.classList.add("premove-source");
     if (premove && premove.to === square) cell.classList.add("premove-target");
-    if (piece && piece.type.toUpperCase() === checkedKing && game.isCheck() && square === game.board().flatMap((r,ri)=>r.map((p,fi)=>p&&p.type===checkedKing.toLowerCase()&&p.color===game.turn() ? "abcdefgh"[fi]+(8-ri) : null)).find(Boolean)) cell.classList.add("king-in-check");
+    if (isCheck && square === checkedKingSquare) cell.classList.add("king-in-check");
     if (piece) cell.innerHTML += pieceSvg(piece,square,animateNextMove && previous && previous.to === square);
     if (settings.coordinates) {
       if (col === 0) cell.innerHTML += '<span class="coord rank">' + rank + '</span>';
@@ -428,8 +428,11 @@ boardElement.addEventListener("pointerup",event=>{
   const to=toElement?.dataset.square,from=dragState.from;
   $("drag-ghost")?.remove();dragState=null;
   if(to&&to!==from){
-    if(humanTurn())makeMove(from,to);
-    else if(canPremove())setPremove(from,to);
+    if(humanTurn()){
+      const choices=legalMovesFrom(from).filter(move=>move.to===to);
+      if(choices.some(move=>move.promotion))showPromotion(choices,p=>makeMove(from,to,p));
+      else makeMove(from,to);
+    } else if(canPremove())setPremove(from,to);
   } else {selected=from;render();}
   setTimeout(()=>{suppressClick=false;},80);
 });
