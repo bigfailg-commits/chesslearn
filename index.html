@@ -1,0 +1,209 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#101713">
+  <meta name="description" content="ChessLearn — play chess, practise openings, solve puzzles and improve your game.">
+  <title>ChessLearn — Play. Learn. Improve.</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700;800&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="styles.css">
+  <script src="https://unpkg.com/peerjs@1.5.5/dist/peerjs.min.js"></script>
+  <script type="module" src="app.js"></script>
+</head>
+<body>
+  <div class="app-shell">
+    <header class="topbar">
+      <a class="brand" href="#" data-view="play" aria-label="ChessLearn home">
+        <span class="brand-mark">♞</span>
+        <span>Chess<span class="brand-accent">Learn</span></span>
+      </a>
+      <nav class="main-nav" aria-label="Main navigation">
+        <button class="nav-link active" data-view="play"><span>♟</span> Play</button>
+        <button class="nav-link" data-view="learn"><span>⌘</span> Learn</button>
+        <button class="nav-link" data-view="puzzles"><span>✦</span> Puzzles</button>
+        <button class="nav-link" data-view="analysis"><span>⌁</span> Analysis</button>
+        <button class="nav-link" data-view="community"><span>◎</span> Online</button>
+      </nav>
+      <div class="topbar-right">
+        <div class="guest-pill"><span class="online-dot"></span><span>Local guest</span></div>
+        <div class="avatar">G</div>
+      </div>
+    </header>
+
+    <main>
+      <section class="view active" id="view-play">
+        <div class="page-heading play-heading">
+          <div>
+            <div class="eyebrow"><span class="eyebrow-line"></span> YOUR CHESS SPACE</div>
+            <h1>Play. Learn. <span>Improve.</span></h1>
+            <p>Every move is a chance to get better.</p>
+          </div>
+          <div class="heading-stat">
+            <span class="stat-icon">♞</span>
+            <div><strong id="header-games">0</strong><small>GAMES PLAYED</small></div>
+          </div>
+        </div>
+
+        <div class="game-layout">
+          <section class="board-card panel">
+            <div class="board-topline">
+              <div class="opponent-ident">
+                <div class="piece-avatar black-avatar">♚</div>
+                <div><strong id="opponent-name">ChessLearn AI</strong><small id="opponent-detail">Ready to play · Black</small></div>
+              </div>
+              <span class="mode-chip" id="mode-chip">COMPUTER</span>
+            </div>
+            <div class="board-wrap">
+              <div class="board-coordinates left-coordinates" aria-hidden="true"><span>8</span><span>7</span><span>6</span><span>5</span><span>4</span><span>3</span><span>2</span><span>1</span></div>
+              <div class="chessboard" id="board" role="grid" aria-label="Chessboard"></div>
+            </div>
+            <div class="board-bottomline">
+              <div class="opponent-ident">
+                <div class="piece-avatar white-avatar">♔</div>
+                <div><strong id="player-name">You</strong><small id="player-detail">Your turn · White</small></div>
+              </div>
+              <span class="clock" id="white-clock">—:—</span>
+            </div>
+            <div class="board-actions">
+              <button class="button button-primary" id="new-game">＋ New game</button>
+              <button class="button button-quiet" id="undo-move" title="Undo move">↶ <span>Undo</span></button>
+              <button class="button button-quiet" id="flip-board" title="Flip board">⇅ <span>Flip</span></button>
+              <button class="button button-quiet" id="export-pgn" title="Download game as PGN">↓ <span>PGN</span></button>
+              <button class="button button-danger" id="resign-game" title="Resign">⚑</button>
+            </div>
+          </section>
+
+          <aside class="game-sidebar">
+            <section class="panel game-status-panel">
+              <div class="panel-title-row"><span class="section-kicker">GAME STATUS</span><span class="live-label"><i></i> LIVE</span></div>
+              <div class="status-message" id="game-status">White to move</div>
+              <div class="status-subtitle" id="status-subtitle">Choose a square to make your move.</div>
+              <div class="turn-progress"><span id="turn-progress"></span></div>
+            </section>
+
+            <section class="panel setup-panel">
+              <div class="panel-title-row"><span class="section-kicker">NEW GAME</span><span class="tiny-muted">CHOOSE YOUR MODE</span></div>
+              <div class="mode-switch">
+                <button class="mode-button active" id="mode-ai"><span>♟</span> vs AI</button>
+                <button class="mode-button" id="mode-local"><span>♙</span> 2 players</button>
+              </div>
+              <div class="setting-row" id="difficulty-row">
+                <label for="difficulty">AI difficulty</label>
+                <select id="difficulty" class="select-control">
+                  <option value="1">Beginner</option>
+                  <option value="2" selected>Club</option>
+                  <option value="3">Challenging</option>
+                  <option value="4">Expert</option>
+                </select>
+              </div>
+              <div class="setting-row">
+                <label for="time-control">Time control</label>
+                <select id="time-control" class="select-control">
+                  <option value="0">No clock</option>
+                  <option value="180">3 minutes</option>
+                  <option value="300" selected>5 minutes</option>
+                  <option value="600">10 minutes</option>
+                </select>
+              </div>
+              <button class="button button-primary button-wide" id="start-game">Start new game <span>→</span></button>
+            </section>
+
+            <section class="panel moves-panel">
+              <div class="panel-title-row"><span class="section-kicker">MOVE HISTORY</span><span class="tiny-muted" id="move-count">0 MOVES</span></div>
+              <div class="move-list" id="move-list"><div class="empty-moves">Your moves will appear here.</div></div>
+            </section>
+
+            <section class="panel quick-online">
+              <div class="quick-online-copy"><span class="online-icon">◎</span><div><strong>Play a friend</strong><small>Invite someone with a room code.</small></div></div>
+              <button class="text-button" data-view="community">Create room <span>→</span></button>
+            </section>
+          </aside>
+        </div>
+        <div class="below-board-note"><span>♧</span> ChessLearn is a practice space. Your games and stats are saved on this device.</div>
+      </section>
+
+      <section class="view" id="view-learn">
+        <div class="page-heading">
+          <div><div class="eyebrow"><span class="eyebrow-line"></span> BUILD YOUR FOUNDATION</div><h1>Learn the <span>game.</span></h1><p>Understand the ideas behind the moves, not just the notation.</p></div>
+        </div>
+        <div class="learning-grid">
+          <article class="lesson-card featured-lesson">
+            <div class="lesson-art art-knight"><span>♞</span><small>01 / OPENING</small></div>
+            <div class="lesson-body"><div class="lesson-meta">BEGINNER · 5 MOVES</div><h2>The Italian Game</h2><p>Develop quickly, fight for the centre and put pressure on the f7-square.</p><div class="move-preview">1. e4 e5&nbsp; 2. Nf3 Nc6&nbsp; 3. Bc4</div><button class="button button-primary lesson-start" data-lesson="italian">Practise this opening <span>→</span></button></div>
+          </article>
+          <article class="lesson-card">
+            <div class="lesson-art art-vienna"><span>♘</span><small>02 / OPENING</small></div>
+            <div class="lesson-body"><div class="lesson-meta">BEGINNER · 4 MOVES</div><h2>The Vienna Game</h2><p>A flexible 1.e4 opening that develops the knight and supports a kingside pawn advance.</p><div class="move-preview">1. e4 e5&nbsp; 2. Nc3 Nf6&nbsp; 3. f4</div><button class="button button-secondary lesson-start" data-lesson="vienna">Practise this opening <span>→</span></button></div>
+          </article>
+          <article class="lesson-card">
+            <div class="lesson-art art-caro"><span>♝</span><small>03 / OPENING</small></div>
+            <div class="lesson-body"><div class="lesson-meta">INTERMEDIATE · 5 MOVES</div><h2>Caro-Kann Defence</h2><p>A solid response to 1.e4. Challenge the centre while keeping a sound pawn structure.</p><div class="move-preview">1. e4 c6&nbsp; 2. d4 d5&nbsp; 3. Nc3</div><button class="button button-secondary lesson-start" data-lesson="caro">Practise this opening <span>→</span></button></div>
+          </article>
+        </div>
+        <div class="learn-tip panel"><div class="tip-icon">✦</div><div><strong>One useful habit</strong><p>Before every move, ask: “What is my opponent threatening?” This simple question prevents a surprising number of blunders.</p></div></div>
+      </section>
+
+      <section class="view" id="view-puzzles">
+        <div class="page-heading">
+          <div><div class="eyebrow"><span class="eyebrow-line"></span> THINK BEFORE YOU MOVE</div><h1>Sharpen your <span>tactics.</span></h1><p>Find the strongest move. Look for checks, captures and threats.</p></div>
+          <div class="puzzle-count"><strong>01</strong><small>STARTER PUZZLE</small></div>
+        </div>
+        <div class="puzzle-layout">
+          <section class="panel puzzle-board-panel">
+            <div class="puzzle-label"><span class="puzzle-star">✦</span> DAILY CHALLENGE <span class="difficulty-tag">MATE IN 1</span></div>
+            <div class="board-wrap puzzle-board-wrap"><div class="chessboard" id="puzzle-board" role="grid" aria-label="Puzzle chessboard"></div></div>
+          </section>
+          <aside class="panel puzzle-info">
+            <div class="eyebrow">YOUR CHALLENGE</div><h2>Finish the game.</h2><p>White is one move away from checkmate. Can you spot the winning move?</p>
+            <div class="puzzle-hint"><span>💡</span><div><strong>Hint</strong><small>The queen can capture the pawn next to the black king.</small></div></div>
+            <div class="puzzle-feedback" id="puzzle-feedback">White to move. Find checkmate.</div>
+            <button class="button button-primary button-wide" id="reset-puzzle">Reset puzzle</button>
+            <button class="button button-secondary button-wide" id="show-puzzle-solution">Show solution</button>
+          </aside>
+        </div>
+      </section>
+
+      <section class="view" id="view-analysis">
+        <div class="page-heading">
+          <div><div class="eyebrow"><span class="eyebrow-line"></span> REVIEW YOUR POSITION</div><h1>Think like an <span>analyst.</span></h1><p>Explore the current board and get a move suggestion from the built-in practice engine.</p></div>
+        </div>
+        <div class="analysis-layout">
+          <section class="panel analysis-board-panel"><div class="analysis-top"><span class="section-kicker">CURRENT POSITION</span><button class="text-button" id="load-start-position">Reset position ↺</button></div><div class="board-wrap"><div class="chessboard" id="analysis-board" role="grid" aria-label="Analysis chessboard"></div></div></section>
+          <aside class="panel analysis-info"><div class="section-kicker">POSITION REVIEW</div><div class="eval-block"><div><small>POSITION SCORE</small><strong id="analysis-score">0.0</strong></div><span class="eval-meter"><i id="eval-fill"></i></span></div><div class="analysis-result" id="analysis-result">Load a position or use your current game.</div><button class="button button-primary button-wide" id="analyze-position">Find best move <span>→</span></button><button class="button button-secondary button-wide" id="use-current-position">Analyze current game</button><div class="analysis-disclaimer">This is a lightweight local practice engine, not Stockfish. Use it for learning ideas rather than tournament-grade analysis.</div></aside>
+        </div>
+      </section>
+
+      <section class="view" id="view-community">
+        <div class="page-heading">
+          <div><div class="eyebrow"><span class="eyebrow-line"></span> CHALLENGE SOMEONE</div><h1>Play with a <span>friend.</span></h1><p>Create a private room and share its code. No account is needed.</p></div>
+          <div class="connection-badge"><i></i><span id="connection-label">Peer connection ready</span></div>
+        </div>
+        <div class="online-grid">
+          <article class="panel online-card">
+            <div class="online-card-icon">＋</div><div class="section-kicker">HOST A GAME</div><h2>Create a room</h2><p>Start a new board as White, then send your room code to a friend.</p>
+            <button class="button button-primary button-wide" id="create-room">Create private room <span>→</span></button>
+            <div class="room-display hidden" id="room-display"><small>YOUR ROOM CODE</small><strong id="room-code">------</strong><button class="button button-secondary button-wide" id="copy-room-code">Copy invite code</button></div>
+          </article>
+          <article class="panel online-card">
+            <div class="online-card-icon">↗</div><div class="section-kicker">JOIN A GAME</div><h2>Enter a room code</h2><p>Have a code from a friend? Enter it here to join as Black.</p>
+            <label class="sr-only" for="join-code">Room code</label><input id="join-code" class="room-input" maxlength="6" placeholder="ENTER CODE" autocomplete="off">
+            <button class="button button-secondary button-wide" id="join-room">Join room <span>→</span></button>
+          </article>
+        </div>
+        <div class="connection-status panel"><span class="connection-pulse"></span><div><strong id="online-status-title">Ready when you are</strong><p id="online-status-text">Online games use a peer-to-peer WebRTC connection. Both players need an internet connection and this page open.</p></div><button class="text-button hidden" id="leave-room">Leave room</button></div>
+        <div class="online-footnote">Private rooms use PeerJS signalling and a direct WebRTC connection. This prototype has no accounts, matchmaking, moderation or persistent online ratings.</div>
+      </section>
+    </main>
+
+    <footer class="footer"><div class="brand footer-brand"><span class="brand-mark">♞</span><span>Chess<span class="brand-accent">Learn</span></span></div><span>Made for curious minds. ♟</span><span class="footer-version">CHESSLEARN · BETA</span></footer>
+  </div>
+
+  <div class="modal-backdrop hidden" id="promotion-modal" role="dialog" aria-modal="true" aria-labelledby="promotion-title">
+    <div class="promotion-dialog"><div class="section-kicker">PAWN PROMOTION</div><h2 id="promotion-title">Choose your piece</h2><div class="promotion-options" id="promotion-options"></div><button class="text-button" id="cancel-promotion">Cancel</button></div>
+  </div>
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+</body>
+</html>
