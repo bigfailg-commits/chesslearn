@@ -22,9 +22,9 @@ Open `index.html` in a modern browser while connected to the internet. The site 
 
 1. Open the repository on GitHub.
 2. Go to **Settings → Pages**.
-3. Under **Build and deployment**, choose **Deploy from a branch**.
-4. Choose the `main` branch and `/ (root)` folder, then save.
-5. When GitHub Pages finishes deploying, open the URL shown in Settings → Pages.
+3. Under **Build and deployment**, set **Source** to **GitHub Actions**.
+4. The included workflow deploys the site automatically after pushes to `main`.
+5. When the workflow succeeds, open the URL shown in Settings → Pages.
 
 ## Current limitations
 
