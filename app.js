@@ -131,7 +131,7 @@ function bestMove(g,depth,budget){
 }
 function runAI(){
   aiBusy=true;render();aiTimer=setTimeout(()=>{if(mode!=="ai"||chess.turn()!=="b"||chess.isGameOver()){aiBusy=false;render();return;}
-    const depth=Number($("difficulty").value||2),result=bestMove(chess,depth,depth===4?650:400);aiBusy=false;
+    const depth=Number($("difficulty").value||2),result=bestMove(chess,depth,depth===4?650:400);if(clockStarted)tickClock();aiBusy=false;if(timeResult){render();return;}
     if(result){const m=result.move;chess.move({from:m.from,to:m.to,promotion:m.promotion||"q"});if(clockBase)clockLast=Date.now();}render();recordResult();
   },80);
 }
