@@ -12,12 +12,12 @@ const lines = {
 let chess = new Chess(), puzzle = new Chess(puzzleFen), analysis = new Chess();
 let mode = "ai", chosenMode = "ai", orientation = "w", selected = null, puzzleSelected = null;
 let lesson = null, aiBusy = false, aiTimer = null, clockBase = 300, clocks = {w:300,b:300}, clockStarted = false, clockLast = 0, clockTimer = null;
-let resultText = "", timeResult = "", finished = false, puzzleSolved = false, toastTimer = null;
+let resultText = "", timeResult = "", finished = false, puzzleSolved = false, toastTimer = null, savedClockSetting = null;
 let online = {peer:null,conn:null,color:null,code:"",host:false,connected:false};
 let stats = readStats();
 
 function readStats(){try{return Object.assign({games:0,wins:0,losses:0,draws:0,puzzles:0},JSON.parse(localStorage.getItem("chesslearn-stats")||"{}"));}catch{return {games:0,wins:0,losses:0,draws:0,puzzles:0};}}
-function saveStats(){localStorage.setItem("chesslearn-stats",JSON.stringify(stats));$("header-games").textContent=stats.games;}
+function saveStats(){localStorage.setItem("chesslearn-stats",JSON.stringify(stats));$("header-games").textContent=stats.games;if($("stat-wins"))$("stat-wins").textContent=stats.wins;if($("stat-losses"))$("stat-losses").textContent=stats.losses;if($("stat-draws"))$("stat-draws").textContent=stats.draws;if($("stat-puzzles"))$("stat-puzzles").textContent=stats.puzzles;}
 function toast(msg){const el=$("toast");el.textContent=msg;el.classList.add("show");clearTimeout(toastTimer);toastTimer=setTimeout(()=>el.classList.remove("show"),2200);}
 function view(name){document.querySelectorAll(".view").forEach(x=>x.classList.toggle("active",x.id==="view-"+name));document.querySelectorAll(".nav-link").forEach(x=>x.classList.toggle("active",x.dataset.view===name));if(name==="play")render();if(name==="puzzles")renderPuzzle();if(name==="analysis")renderAnalysis();}
 document.querySelectorAll("[data-view]").forEach(b=>b.addEventListener("click",e=>{e.preventDefault();view(b.dataset.view);}));
@@ -67,6 +67,8 @@ function renderClocks(){
 }
 function stopClock(){clearInterval(clockTimer);clockTimer=null;clockStarted=false;}
 function resetClock(){stopClock();clockBase=Number($("time-control").value||0);clocks={w:clockBase,b:clockBase};clockLast=0;renderClocks();}
+function prepareOnline(){clearTimeout(aiTimer);aiBusy=false;if(savedClockSetting===null)savedClockSetting=$("time-control").value;$("time-control").value="0";$("time-control").disabled=true;chess=new Chess();selected=null;resultText="";timeResult="";finished=false;resetClock();render();}
+function restoreOnlineClock(){if(savedClockSetting!==null){$("time-control").disabled=false;$("time-control").value=savedClockSetting;savedClockSetting=null;}}
 function tickClock(){if(!clockStarted||!clockBase||chess.isGameOver()||timeResult)return;const now=Date.now();clocks[chess.turn()] -= (now-clockLast)/1000;clockLast=now;if(clocks[chess.turn()]<=0){clocks[chess.turn()]=0;timeResult=(chess.turn()==="w"?"Black":"White")+" wins on time";stopClock();render();recordResult();}else renderClocks();}
 function startClock(){if(!clockBase||clockStarted)return;clockStarted=true;clockLast=Date.now();clockTimer=setInterval(tickClock,250);}
 function recordResult(){if(finished||mode!=="ai"||(!chess.isGameOver()&&!timeResult&&!resultText))return;finished=true;stats.games++;let r="draw";if(timeResult)r=timeResult.startsWith("White")?"win":"loss";else if(chess.isCheckmate())r=chess.turn()==="b"?"win":"loss";else if(resultText.includes("You win"))r="win";if(r==="win")stats.wins++;else if(r==="loss")stats.losses++;else stats.draws++;saveStats();}
@@ -181,7 +183,7 @@ function setupConnection(conn,host){
   conn.on("error",err=>statusOnline("Connection error",err&&err.message?err.message:"Could not connect to this room."));
 }
 $("create-room").onclick=()=>{
-  if(!window.Peer){toast("PeerJS failed to load. Check your internet connection.");return;}destroyPeer();mode="online";online.code=roomCode();online.host=true;statusOnline("Creating room…","Connecting to the peer network.");
+  if(!window.Peer){toast("PeerJS failed to load. Check your internet connection.");return;}destroyPeer();mode="online";prepareOnline();online.code=roomCode();online.host=true;statusOnline("Creating room…","Connecting to the peer network.");
   const peer=new window.Peer("chesslearn-"+online.code.toLowerCase(),{debug:1});online.peer=peer;
   peer.on("open",()=>{$("room-code").textContent=online.code;$("room-display").classList.remove("hidden");statusOnline("Room is ready","Share the code. You will play White when your friend joins.");});
   peer.on("connection",conn=>setupConnection(conn,true));
@@ -189,12 +191,12 @@ $("create-room").onclick=()=>{
 };
 $("join-room").onclick=()=>{
   if(!window.Peer){toast("PeerJS failed to load. Check your internet connection.");return;}const code=$("join-code").value.trim().toUpperCase();if(!/^[A-Z0-9]{6}$/.test(code)){toast("Enter the six-character room code.");return;}
-  destroyPeer();mode="online";statusOnline("Joining room…","Looking for room "+code+".");const peer=new window.Peer(undefined,{debug:1});online.peer=peer;
+  destroyPeer();mode="online";prepareOnline();statusOnline("Joining room…","Looking for room "+code+".");const peer=new window.Peer(undefined,{debug:1});online.peer=peer;
   peer.on("open",()=>setupConnection(peer.connect("chesslearn-"+code.toLowerCase(),{reliable:true}),false));
   peer.on("error",err=>{statusOnline("Could not join room",err&&err.message?err.message:"Check the code and try again.");toast("Could not join that room");});
 };
 $("copy-room-code").onclick=async()=>{try{await navigator.clipboard.writeText(online.code);toast("Room code copied");}catch{toast("Room code: "+online.code);}};
-function leaveRoom(show=true){try{if(online.conn&&online.conn.open)online.conn.send({type:"leave"});}catch{}destroyPeer();$("room-display").classList.add("hidden");$("leave-room").classList.add("hidden");mode=chosenMode;resetGame();if(show)statusOnline("Left the room","Create a new room or join a friend's room code.");render();}
+function leaveRoom(show=true){try{if(online.conn&&online.conn.open)online.conn.send({type:"leave"});}catch{}destroyPeer();$("room-display").classList.add("hidden");$("leave-room").classList.add("hidden");restoreOnlineClock();mode=chosenMode;resetGame();if(show)statusOnline("Left the room","Create a new room or join a friend's room code.");render();}
 $("leave-room").onclick=()=>leaveRoom(true);
 
 function init(){saveStats();resetClock();render();renderPuzzle();renderAnalysis();}
