@@ -28,8 +28,8 @@
         <button class="nav-link" data-view="community"><span>◎</span> Online</button>
       </nav>
       <div class="topbar-right">
-        <div class="guest-pill"><span class="online-dot"></span><span>Local guest</span></div>
-        <div class="avatar">G</div>
+        <button class="icon-button" id="settings-open" title="Settings" aria-label="Settings">⚙</button>
+        <button class="account-button" id="account-open"><span class="avatar" id="account-avatar">G</span><span id="account-label">Sign in</span></button>
       </div>
     </header>
 
@@ -58,6 +58,7 @@
             </div>
             <div class="board-wrap">
               <div class="board-coordinates left-coordinates" aria-hidden="true"><span>8</span><span>7</span><span>6</span><span>5</span><span>4</span><span>3</span><span>2</span><span>1</span></div>
+              <div class="eval-bar" id="eval-bar" aria-label="Position evaluation"><div class="eval-black" id="eval-black"></div><div class="eval-white" id="eval-white"></div><span class="eval-score" id="eval-score">0.0</span></div>
               <div class="chessboard" id="board" role="grid" aria-label="Chessboard"></div>
             </div>
             <div class="board-bottomline">
@@ -71,8 +72,8 @@
               <button class="button button-primary" id="new-game">＋ New game</button>
               <button class="button button-quiet" id="undo-move" title="Undo move">↶ <span>Undo</span></button>
               <button class="button button-quiet" id="flip-board" title="Flip board">⇅ <span>Flip</span></button>
-              <button class="button button-quiet" id="export-pgn" title="Download game as PGN">↓ <span>PGN</span></button>
-              <button class="button button-danger" id="resign-game" title="Resign">⚑</button>
+              <button class="button button-quiet" id="export-pgn" title="Copy PGN">⧉ <span>Copy PGN</span></button>
+              <button class="button button-danger" id="resign-game" title="Resign">⚑ <span>Resign</span></button>
             </div>
           </section>
 
@@ -91,12 +92,15 @@
                 <button class="mode-button" id="mode-local"><span>♙</span> 2 players</button>
               </div>
               <div class="setting-row" id="difficulty-row">
-                <label for="difficulty">AI difficulty</label>
+                <label for="difficulty">Choose opponent</label>
                 <select id="difficulty" class="select-control">
-                  <option value="1">Beginner</option>
-                  <option value="2" selected>Club</option>
-                  <option value="3">Challenging</option>
-                  <option value="4">Expert</option>
+                  <option value="1">Pip · 400 ELO</option>
+                  <option value="2" selected>Scout · 800 ELO</option>
+                  <option value="3">Mira · 1100 ELO</option>
+                  <option value="4">Rook · 1400 ELO</option>
+                  <option value="5">Bishop · 1700 ELO</option>
+                  <option value="6">Queen · 2000 ELO</option>
+                  <option value="7">Magnus · 2300 ELO</option>
                 </select>
               </div>
               <div class="setting-row">
@@ -111,6 +115,14 @@
               <button class="button button-primary button-wide" id="start-game">Start new game <span>→</span></button>
             </section>
 
+            <section class="panel game-tools hidden" id="game-tools">
+              <div class="panel-title-row"><span class="section-kicker">GAME FINISHED</span><span class="tiny-muted">SAVE YOUR GAME</span></div>
+              <div class="tool-buttons">
+                <button class="button button-secondary button-wide" id="copy-final-pgn">Copy PGN</button>
+                <button class="button button-secondary button-wide" id="copy-final-fen">Copy FEN</button>
+                <button class="button button-secondary button-wide" id="copy-final-png">Copy board PNG</button>
+              </div>
+            </section>
             <section class="panel moves-panel">
               <div class="panel-title-row"><span class="section-kicker">MOVE HISTORY</span><span class="tiny-muted" id="move-count">0 MOVES</span></div>
               <div class="move-list" id="move-list"><div class="empty-moves">Your moves will appear here.</div></div>
@@ -205,6 +217,33 @@
   <div class="modal-backdrop hidden" id="promotion-modal" role="dialog" aria-modal="true" aria-labelledby="promotion-title">
     <div class="promotion-dialog"><div class="section-kicker">PAWN PROMOTION</div><h2 id="promotion-title">Choose your piece</h2><div class="promotion-options" id="promotion-options"></div><button class="text-button" id="cancel-promotion">Cancel</button></div>
   </div>
+  <div class="modal-backdrop hidden" id="settings-modal" role="dialog" aria-modal="true" aria-labelledby="settings-title">
+    <div class="settings-dialog">
+      <div class="dialog-heading"><div><div class="section-kicker">PERSONALISE YOUR GAME</div><h2 id="settings-title">Settings</h2></div><button class="icon-button" id="settings-close" aria-label="Close settings">×</button></div>
+      <label class="setting-toggle"><span><strong>Premoves</strong><small>Queue your next move while your opponent is thinking.</small></span><input type="checkbox" id="premoves-toggle" checked><i></i></label>
+      <label class="setting-toggle"><span><strong>Move sounds</strong><small>Play subtle sounds for moves, captures and checkmate.</small></span><input type="checkbox" id="sounds-toggle" checked><i></i></label>
+      <label class="setting-toggle"><span><strong>Piece animations</strong><small>Animate moves, checks and game endings.</small></span><input type="checkbox" id="animations-toggle" checked><i></i></label>
+      <label class="setting-toggle"><span><strong>Show coordinates</strong><small>Display file and rank labels on the board.</small></span><input type="checkbox" id="coordinates-toggle" checked><i></i></label>
+      <button class="button button-primary button-wide" id="settings-done">Done</button>
+    </div>
+  </div>
+  <div class="modal-backdrop hidden" id="auth-modal" role="dialog" aria-modal="true" aria-labelledby="auth-title">
+    <div class="settings-dialog auth-dialog">
+      <div class="dialog-heading"><div><div class="section-kicker">YOUR CHESSLEARN ACCOUNT</div><h2 id="auth-title">Welcome back</h2></div><button class="icon-button" id="auth-close" aria-label="Close sign in">×</button></div>
+      <div class="auth-tabs"><button id="auth-tab-login" class="auth-tab active">Sign in</button><button id="auth-tab-signup" class="auth-tab">Create account</button></div>
+      <form id="auth-form">
+        <label class="auth-field hidden" id="username-field"><span>Username</span><input id="auth-username" autocomplete="username" minlength="3" maxlength="20" placeholder="Your chess name"></label>
+        <label class="auth-field"><span>Email or username</span><input id="auth-identity" autocomplete="username" placeholder="you@example.com" required></label>
+        <label class="auth-field"><span>Password</span><input id="auth-password" type="password" autocomplete="current-password" minlength="8" placeholder="At least 8 characters" required></label>
+        <button class="button button-primary button-wide" id="auth-submit" type="submit">Sign in <span>→</span></button>
+      </form>
+      <div class="auth-divider"><span>OR</span></div>
+      <button class="button button-secondary button-wide" id="google-signin"><span class="google-g">G</span> Continue with Google</button>
+      <p class="auth-message" id="auth-message">Accounts sync only after the authentication project is configured.</p>
+      <button class="text-button signout-button hidden" id="auth-signout">Sign out</button>
+    </div>
+  </div>
+  <div class="game-over-overlay hidden" id="game-over-overlay"><div class="game-over-card"><span class="game-over-icon" id="game-over-icon">♛</span><small>GAME OVER</small><strong id="game-over-title">Checkmate</strong><span id="game-over-subtitle">A well-played game.</span><button class="button button-primary" id="game-over-new">Play again <span>→</span></button></div></div>
   <div class="toast" id="toast" role="status" aria-live="polite"></div>
 </body>
 </html>
