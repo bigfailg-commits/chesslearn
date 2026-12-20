@@ -50,14 +50,17 @@ begin
     safe_username := 'player_' || left(new.id::text, 6);
   end if;
 
+  if exists (select 1 from public.profiles where username = safe_username) then
+    safe_username := left(safe_username, 13) || '_' || left(new.id::text, 6);
+  end if;
+
   insert into public.profiles (id, username, avatar_url)
   values (
     new.id,
     safe_username,
     new.raw_user_meta_data ->> 'avatar_url'
   )
-  on conflict (username) do update
-    set username = left(safe_username, 13) || '_' || left(new.id::text, 6);
+  on conflict (id) do nothing;
 
   return new;
 end;
